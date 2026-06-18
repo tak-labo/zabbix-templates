@@ -1,0 +1,31 @@
+zabbix_export:
+  version: '7.0'
+  date: '2026-06-18T00:00:00Z'
+  template_groups:
+    - uuid: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
+      name: Templates
+  templates:
+    - uuid: 11111111-2222-3333-4444-555555555555
+      template: ICMP Ping Simple
+      name: ICMP Ping Simple
+      description: ICMP Ping でホストの到達性を監視する最小構成の template です。
+      groups:
+        - name: Templates
+      items:
+        - uuid: 66666666-7777-8888-9999-aaaaaaaaaaaa
+          name: ICMP Ping
+          type: SIMPLE
+          key: icmpping
+          delay: 60s
+          history: 7d
+          trends: 365d
+          value_type: numeric_unsigned
+          description: ホストが ICMP Ping に応答した場合は 1、失敗した場合は 0 を返します。
+      triggers:
+        - uuid: bbbbbbbb-cccc-dddd-eeee-ffffffffffff
+          expression: last(/ICMP Ping Simple/icmpping)<1
+          name: Host is unavailable via ICMP ping
+          priority: HIGH
+  graphs: []
+  dashboards: []
+  value_maps: []
