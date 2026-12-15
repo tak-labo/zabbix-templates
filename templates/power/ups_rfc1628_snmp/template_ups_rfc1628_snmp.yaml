@@ -217,6 +217,83 @@ zabbix_export:
           tags:
             - tag: component
               value: output
+      dashboards:
+        - uuid: 3aa43c4028b04f9fa53ac114778f764c
+          name: 'UPS overview'
+          pages:
+            - widgets:
+                - type: item
+                  name: 'Battery charge'
+                  x: '0'
+                  y: '0'
+                  width: '8'
+                  height: '2'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.battery.charge
+                - type: item
+                  name: 'Estimated runtime'
+                  x: '8'
+                  y: '0'
+                  width: '8'
+                  height: '2'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.battery.runtime
+                - type: item
+                  name: 'Output load'
+                  x: '16'
+                  y: '0'
+                  width: '8'
+                  height: '2'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.output.load
+                - type: item
+                  name: 'Input voltage'
+                  x: '0'
+                  y: '2'
+                  width: '8'
+                  height: '2'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.input.voltage
+                - type: item
+                  name: 'Output voltage'
+                  x: '8'
+                  y: '2'
+                  width: '8'
+                  height: '2'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.output.voltage
+                - type: item
+                  name: 'Output source'
+                  x: '16'
+                  y: '2'
+                  width: '8'
+                  height: '2'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.output.source
       tags:
         - tag: homelab-sha
           value: f82755aa07bfff65

@@ -1,0 +1,43 @@
+# Throwaway Zabbix 8.0 stack for the import test. Credentials are CI-only and never leave the runner.
+# Images are pinned by digest (tag kept as a comment).
+services:
+  db:
+    # postgres:17-alpine
+    image: postgres@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_DB: zabbix
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  zabbix-server:
+    # zabbix/zabbix-server-pgsql:ubuntu-8.0.0
+    image: zabbix/zabbix-server-pgsql@sha256:1bbfd3fec8fa61ab1dc9bd048b0e46935724d09de315d825300274632d3af5a7
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_SERVER_HOST: db
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_DB: zabbix
+
+  zabbix-web:
+    # zabbix/zabbix-web-nginx-pgsql:ubuntu-8.0.0
+    image: zabbix/zabbix-web-nginx-pgsql@sha256:2f574332d548bc324ab7d5b96f93f3ff3d34ba7ca55edb7839a2dbba4dcb41ec
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DB_SERVER_HOST: db
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_DB: zabbix
+      ZBX_SERVER_HOST: zabbix-server
+      PHP_TZ: UTC

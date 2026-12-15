@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-ci.txt
+      - run: yamllint --strict -c .yamllint.yaml templates .github .yamllint.yaml ci
+
+  validate:
+    name: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-ci.txt
+      - name: Validator unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate templates
+        run: python scripts/validate_templates.py .
+
+  import:
+    name: import
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-ci.txt
+      - name: Start Zabbix 8.0
+        run: docker compose -f ci/docker-compose.yml up -d
+      - name: Import every template
+        run: python scripts/import_templates.py http://127.0.0.1:8080/api_jsonrpc.php . --wait 420
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose -f ci/docker-compose.yml logs --tail=100
+      - name: Stop Zabbix
+        if: always()
+        run: docker compose -f ci/docker-compose.yml down -v
