@@ -1,0 +1,950 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 3dcd5bbe90534f9e8eb5c2d53756af63
+      name: Templates/Power
+  templates:
+    - uuid: 85ce88e60d8d486483b96f9678c3325d
+      template: 'Raritan PX3-5138JR by HTTP'
+      name: 'Raritan PX3-5138JR by HTTP'
+      description: 'Raritan PX3-5138JR (100 V, 15 A, 8 outlets, Japan) over HTTPS: the PDU''s built-in Prometheus endpoint /cgi-bin/dump_prometheus.cgi with one HTTP agent item and dependent items. Needs a read-only PDU user ({$RARITAN.USER}, {$RARITAN.PASSWORD}). TLS is not verified (the PDUs ship a factory demo certificate). Defaults are for Japanese 100 V mains; change the {$POWER.*} and {$PDU.*} macros for anything else.'
+      groups:
+        - name: Templates/Power
+      items:
+        - uuid: d81fceb030eb43abb9e08d7a57e2ba66
+          name: Firmware
+          type: DEPENDENT
+          key: raritan.prom.firmware
+          value_type: CHAR
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - raritan_pdu_info
+                - label
+                - version
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 9cb11c7c979c41bdbf608c0c4b8ddd63
+          name: 'Inlet: apparent power'
+          type: DEPENDENT
+          key: raritan.prom.inlet.apparent_power
+          history: 14d
+          value_type: FLOAT
+          units: VA
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - 'raritan_pdu_apparentpower_voltampere{inletid="I1"}'
+                - value
+                - ''
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: power
+        - uuid: 900a28c026c24c0aa3330cac7115c06b
+          name: 'Inlet: current'
+          type: DEPENDENT
+          key: raritan.prom.inlet.current
+          history: 14d
+          value_type: FLOAT
+          units: A
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - 'raritan_pdu_current_ampere{inletid="I1"}'
+                - value
+                - ''
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: power
+        - uuid: 4738bdcafa5c486ca8a98331a49d894b
+          name: 'Inlet: active energy'
+          type: DEPENDENT
+          key: raritan.prom.inlet.energy
+          history: 14d
+          value_type: FLOAT
+          units: Wh
+          description: 'Lifetime counter of the PDU (Wh).'
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - 'raritan_pdu_activeenergy_watthour_total{inletid="I1"}'
+                - value
+                - ''
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: power
+        - uuid: d229548d395a436a86c2925df77e75f7
+          name: 'Inlet: frequency'
+          type: DEPENDENT
+          key: raritan.prom.inlet.frequency
+          history: 14d
+          value_type: FLOAT
+          units: Hz
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - 'raritan_pdu_linefrequency_hertz{inletid="I1"}'
+                - value
+                - ''
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: 511869b58b834df6ac5fff7d5f5133c0
+              expression: '(avg(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.frequency,3m)<{$POWER.FREQ.1}-{$POWER.FREQ.TOL} or avg(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.frequency,3m)>{$POWER.FREQ.1}+{$POWER.FREQ.TOL}) and (avg(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.frequency,3m)<{$POWER.FREQ.2}-{$POWER.FREQ.TOL} or avg(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.frequency,3m)>{$POWER.FREQ.2}+{$POWER.FREQ.TOL})'
+              name: 'Raritan PDU: Inlet frequency is out of range ({$POWER.FREQ.1} or {$POWER.FREQ.2} Hz, tolerance {$POWER.FREQ.TOL})'
+              priority: WARNING
+              description: 'Valid when within the tolerance of either mains frequency (50 Hz east, 60 Hz west of Japan).'
+        - uuid: 5e7247d8a2854ee4b6a8290ec1d6b472
+          name: 'Inlet: active power'
+          type: DEPENDENT
+          key: raritan.prom.inlet.power
+          history: 14d
+          value_type: FLOAT
+          units: W
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - 'raritan_pdu_activepower_watt{inletid="I1"}'
+                - value
+                - ''
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: power
+        - uuid: 54736fe837194a098bf3a6eb9540712b
+          name: 'Inlet: power factor'
+          type: DEPENDENT
+          key: raritan.prom.inlet.power_factor
+          history: 14d
+          value_type: FLOAT
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - 'raritan_pdu_powerfactor{inletid="I1"}'
+                - value
+                - ''
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: power
+        - uuid: befdb7ce61d6411886ca6d246e03ea94
+          name: 'Inlet: rated current'
+          type: DEPENDENT
+          key: raritan.prom.inlet.rating
+          history: 14d
+          value_type: FLOAT
+          units: A
+          description: 'Rating reported by the PDU (PX3-5138JR: 15 A). The current triggers use it.'
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - 'raritan_pdu_inletrating{inletid="I1"}'
+                - value
+                - ''
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 7766481a606c4d3bb3c2e1467ed6ddc3
+          name: 'Inlet: voltage'
+          type: DEPENDENT
+          key: raritan.prom.inlet.voltage
+          history: 14d
+          value_type: FLOAT
+          units: V
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - 'raritan_pdu_voltage_volt{inletid="I1"}'
+                - value
+                - ''
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: 385a4802d85b406288f11e7978673f18
+              expression: 'min(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.voltage,3m)>{$POWER.VOLT.HIGH.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.voltage,3m)<={$POWER.VOLT.HIGH.WARN}-{$POWER.VOLT.HYST}'
+              name: 'Raritan PDU: Inlet voltage is high (over {$POWER.VOLT.HIGH.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back below the limit minus {$POWER.VOLT.HYST}.'
+            - uuid: 1aba70ac90714887973dd0e76fca6714
+              expression: 'max(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.voltage,3m)<{$POWER.VOLT.LOW.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'min(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.voltage,3m)>={$POWER.VOLT.LOW.WARN}+{$POWER.VOLT.HYST}'
+              name: 'Raritan PDU: Inlet voltage is low (under {$POWER.VOLT.LOW.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back above the limit plus {$POWER.VOLT.HYST}.'
+        - uuid: 43a79b5933bf41f48bf8bca05815c95d
+          name: Model
+          type: DEPENDENT
+          key: raritan.prom.model
+          value_type: CHAR
+          preprocessing:
+            - type: PROMETHEUS_PATTERN
+              parameters:
+                - raritan_pdu_info
+                - label
+                - model
+          master_item:
+            key: raritan.prom.raw
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 5cffd72bb4874299a6276f5693eeada3
+          name: 'Prometheus metrics (HTTPS)'
+          type: HTTP_AGENT
+          key: raritan.prom.raw
+          history: '0'
+          value_type: TEXT
+          authtype: BASIC
+          username: '{$RARITAN.USER}'
+          password: '{$RARITAN.PASSWORD}'
+          timeout: 20s
+          url: 'https://{HOST.CONN}/cgi-bin/dump_prometheus.cgi?include_names=1'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: 8968b6efa26d4693a3496358edbbda31
+              expression: 'nodata(/Raritan PX3-5138JR by HTTP/raritan.prom.raw,{$POWER.NODATA})=1'
+              name: 'Raritan PDU: No metrics for {$POWER.NODATA} (HTTP failure, wrong credentials or PDU down)'
+              priority: HIGH
+              description: 'The HTTPS endpoint does not deliver metrics: login rejected (401), unreachable, or timeout.'
+      discovery_rules:
+        - uuid: 6b5886a4c4974173b10bc0323f080791
+          name: 'Outlet discovery'
+          type: DEPENDENT
+          key: raritan.prom.outlet.discovery
+          item_prototypes:
+            - uuid: ee404b61b32e40cbaed5b1dde64362eb
+              name: 'Outlet {#OUTLET} {#ONAME}: current'
+              type: DEPENDENT
+              key: 'raritan.prom.outlet.current[{#OUTLET}]'
+              history: 14d
+              value_type: FLOAT
+              units: A
+              preprocessing:
+                - type: PROMETHEUS_PATTERN
+                  parameters:
+                    - 'raritan_pdu_current_ampere{outletid="{#OUTLET}"}'
+                    - value
+                    - ''
+              master_item:
+                key: raritan.prom.raw
+              tags:
+                - tag: component
+                  value: power
+            - uuid: b0e7b64fc6ee4cd28114f5eb4d0ce081
+              name: 'Outlet {#OUTLET} {#ONAME}: active energy'
+              type: DEPENDENT
+              key: 'raritan.prom.outlet.energy[{#OUTLET}]'
+              history: 14d
+              value_type: FLOAT
+              units: Wh
+              preprocessing:
+                - type: PROMETHEUS_PATTERN
+                  parameters:
+                    - 'raritan_pdu_activeenergy_watthour_total{outletid="{#OUTLET}"}'
+                    - value
+                    - ''
+              master_item:
+                key: raritan.prom.raw
+              tags:
+                - tag: component
+                  value: power
+            - uuid: 94b033781dd84bc8a83c7ca5a1a8deab
+              name: 'Outlet {#OUTLET} {#ONAME}: active power'
+              type: DEPENDENT
+              key: 'raritan.prom.outlet.power[{#OUTLET}]'
+              history: 14d
+              value_type: FLOAT
+              units: W
+              preprocessing:
+                - type: PROMETHEUS_PATTERN
+                  parameters:
+                    - 'raritan_pdu_activepower_watt{outletid="{#OUTLET}"}'
+                    - value
+                    - ''
+              master_item:
+                key: raritan.prom.raw
+              tags:
+                - tag: component
+                  value: power
+            - uuid: 0d623d1e9901440995b11e986c76e5e7
+              name: 'Outlet {#OUTLET} {#ONAME}: switched on'
+              type: DEPENDENT
+              key: 'raritan.prom.outlet.state[{#OUTLET}]'
+              history: 14d
+              valuemap:
+                name: 'Raritan outlet state'
+              preprocessing:
+                - type: PROMETHEUS_PATTERN
+                  parameters:
+                    - 'raritan_pdu_outletstate{outletid="{#OUTLET}"}'
+                    - value
+                    - ''
+              master_item:
+                key: raritan.prom.raw
+              tags:
+                - tag: component
+                  value: power
+            - uuid: ac24d032a2a446cfb3b3dbe20b6972b0
+              name: 'Outlet {#OUTLET} {#ONAME}: voltage'
+              type: DEPENDENT
+              key: 'raritan.prom.outlet.voltage[{#OUTLET}]'
+              history: 14d
+              value_type: FLOAT
+              units: V
+              preprocessing:
+                - type: PROMETHEUS_PATTERN
+                  parameters:
+                    - 'raritan_pdu_voltage_volt{outletid="{#OUTLET}"}'
+                    - value
+                    - ''
+              master_item:
+                key: raritan.prom.raw
+              tags:
+                - tag: component
+                  value: power
+          graph_prototypes:
+            - uuid: 2c49b37b7b3a4ffd842fb9ade1817746
+              name: 'Outlet {#OUTLET} {#ONAME}: current'
+              ymin_type_1: FIXED
+              graph_items:
+                - color: 2774A4
+                  item:
+                    host: 'Raritan PX3-5138JR by HTTP'
+                    key: 'raritan.prom.outlet.current[{#OUTLET}]'
+            - uuid: 0cbc2cabcf8e4d78a0a5494fe4c1fb36
+              name: 'Outlet {#OUTLET} {#ONAME}: energy'
+              graph_items:
+                - color: AC41A5
+                  item:
+                    host: 'Raritan PX3-5138JR by HTTP'
+                    key: 'raritan.prom.outlet.energy[{#OUTLET}]'
+            - uuid: 89fec970ba3d462aa032c20cf4c221bc
+              name: 'Outlet {#OUTLET} {#ONAME}: power'
+              ymin_type_1: FIXED
+              graph_items:
+                - color: 1A7C11
+                  item:
+                    host: 'Raritan PX3-5138JR by HTTP'
+                    key: 'raritan.prom.outlet.power[{#OUTLET}]'
+            - uuid: 7c694ea16f8a4f9ba8e45466ca008c6a
+              name: 'Outlet {#OUTLET} {#ONAME}: switched on'
+              yaxismax: '1'
+              ymin_type_1: FIXED
+              ymax_type_1: FIXED
+              graph_items:
+                - color: F7941D
+                  item:
+                    host: 'Raritan PX3-5138JR by HTTP'
+                    key: 'raritan.prom.outlet.state[{#OUTLET}]'
+          master_item:
+            key: raritan.prom.raw
+          lld_macro_paths:
+            - lld_macro: '{#ONAME}'
+              path: $.labels.outletname
+            - lld_macro: '{#OUTLET}'
+              path: $.labels.outletid
+          preprocessing:
+            - type: PROMETHEUS_TO_JSON
+              parameters:
+                - raritan_pdu_outletstate
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var a = JSON.parse(value);
+                  for (var i = 0; i < a.length; i++) {
+                    a[i].labels.outletname = a[i].labels.outletname || '';
+                  }
+                  return JSON.stringify(a);
+      macros:
+        - macro: '{$PDU.CURRENT.CRIT.PCT}'
+          value: '95'
+          description: 'High-severity problem at this percentage of the rated current'
+        - macro: '{$PDU.CURRENT.WARN.PCT}'
+          value: '80'
+          description: 'Warning at this percentage of the rated current the PDU reports (80 % of 15 A = 12 A)'
+        - macro: '{$POWER.FREQ.1}'
+          value: '50'
+          description: 'First valid mains frequency (Hz): 50 Hz, eastern Japan'
+        - macro: '{$POWER.FREQ.2}'
+          value: '60'
+          description: 'Second valid mains frequency (Hz): 60 Hz, western Japan'
+        - macro: '{$POWER.FREQ.TOL}'
+          value: '1'
+          description: 'Tolerance (Hz) around either valid frequency'
+        - macro: '{$POWER.NODATA}'
+          value: 5m
+          description: 'No SNMP answer for this long: the device is considered unreachable'
+        - macro: '{$POWER.VOLT.HIGH.WARN}'
+          value: '110'
+          description: 'Voltage (V) above which a problem is raised (Japan 100 V: +10 %)'
+        - macro: '{$POWER.VOLT.HYST}'
+          value: '3'
+          description: 'Hysteresis (V): a voltage problem recovers only this far inside the limit'
+        - macro: '{$POWER.VOLT.LOW.WARN}'
+          value: '90'
+          description: 'Voltage (V) below which a problem is raised (Japan 100 V: -10 %)'
+        - macro: '{$POWER.VOLT.NOMINAL}'
+          value: '100'
+          description: 'Nominal mains voltage (V); informational, the limits below are what triggers use'
+        - macro: '{$RARITAN.PASSWORD}'
+          type: SECRET_TEXT
+          description: 'Password of that user: set it as a secret macro on the host'
+        - macro: '{$RARITAN.USER}'
+          value: monitoring
+          description: 'Read-only PDU user (role with viewEverything), see network/raritan.yml'
+      dashboards:
+        - uuid: 4ea19a4aadec462c83d459e2d774014f
+          name: 'Raritan PDU'
+          pages:
+            - name: Inlet
+              widgets:
+                - type: item
+                  name: 'Active power'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        key: raritan.prom.inlet.power
+                    - type: STRING
+                      name: reference
+                      value: ZJQCK
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: gauge
+                  name: 'Current (rated 15 A)'
+                  'y': '3'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        key: raritan.prom.inlet.current
+                    - type: STRING
+                      name: max
+                      value: '15'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: reference
+                      value: VBJVG
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '3'
+                    - type: INTEGER
+                      name: show.2
+                      value: '4'
+                    - type: INTEGER
+                      name: show.3
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: FCCB1D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '12'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '14.25'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: th_show_labels
+                      value: '1'
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '30'
+                - type: graph
+                  name: 'Active and apparent power'
+                  'y': '8'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Inlet: power'
+                    - type: STRING
+                      name: reference
+                      value: RNOJR
+                - type: graph
+                  name: Voltage
+                  'y': '15'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Inlet: voltage'
+                    - type: STRING
+                      name: reference
+                      value: NPNER
+                - type: graph
+                  name: 'Power factor'
+                  'y': '22'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Inlet: power factor'
+                    - type: STRING
+                      name: reference
+                      value: OJTVR
+                - type: item
+                  name: Model
+                  'y': '29'
+                  width: '36'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        key: raritan.prom.model
+                    - type: STRING
+                      name: reference
+                      value: RYZHN
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: problems
+                  name: 'Current problems'
+                  'y': '32'
+                  width: '72'
+                  height: '6'
+                  fields:
+                    - type: STRING
+                      name: reference
+                      value: KAZGB
+                    - type: INTEGER
+                      name: show_opdata
+                      value: '1'
+                - type: item
+                  name: 'Apparent power'
+                  x: '18'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        key: raritan.prom.inlet.apparent_power
+                    - type: STRING
+                      name: reference
+                      value: SNJKQ
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: gauge
+                  name: 'Voltage (100 V)'
+                  x: '24'
+                  'y': '3'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        key: raritan.prom.inlet.voltage
+                    - type: STRING
+                      name: max
+                      value: '130'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: reference
+                      value: JKQBH
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '3'
+                    - type: INTEGER
+                      name: show.2
+                      value: '4'
+                    - type: INTEGER
+                      name: show.3
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '90'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '110'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: th_show_labels
+                      value: '1'
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '30'
+                - type: item
+                  name: 'Power factor'
+                  x: '36'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        key: raritan.prom.inlet.power_factor
+                    - type: STRING
+                      name: reference
+                      value: BRLRY
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: graph
+                  name: Current
+                  x: '36'
+                  'y': '8'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Inlet: current'
+                    - type: STRING
+                      name: reference
+                      value: QYEUH
+                - type: graph
+                  name: Frequency
+                  x: '36'
+                  'y': '15'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Inlet: frequency'
+                    - type: STRING
+                      name: reference
+                      value: ACWHK
+                - type: graph
+                  name: 'Active energy'
+                  x: '36'
+                  'y': '22'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Inlet: active energy'
+                    - type: STRING
+                      name: reference
+                      value: VJPGA
+                - type: item
+                  name: Firmware
+                  x: '36'
+                  'y': '29'
+                  width: '36'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        key: raritan.prom.firmware
+                    - type: STRING
+                      name: reference
+                      value: DZKOK
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: gauge
+                  name: Frequency
+                  x: '48'
+                  'y': '3'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        key: raritan.prom.inlet.frequency
+                    - type: STRING
+                      name: max
+                      value: '70'
+                    - type: STRING
+                      name: min
+                      value: '40'
+                    - type: STRING
+                      name: reference
+                      value: JJPWS
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '3'
+                    - type: INTEGER
+                      name: show.2
+                      value: '4'
+                    - type: INTEGER
+                      name: show.3
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: 4FC3F7
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '40'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: th_show_labels
+                      value: '1'
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '30'
+                - type: item
+                  name: 'Active energy'
+                  x: '54'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        key: raritan.prom.inlet.energy
+                    - type: STRING
+                      name: reference
+                      value: LNLZA
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+            - name: Outlets
+              widgets:
+                - type: graphprototype
+                  name: 'Outlet power'
+                  width: '72'
+                  height: '16'
+                  fields:
+                    - type: INTEGER
+                      name: columns
+                      value: '4'
+                    - type: GRAPH_PROTOTYPE
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Outlet {#OUTLET} {#ONAME}: power'
+                    - type: STRING
+                      name: reference
+                      value: OBITV
+                - type: graphprototype
+                  name: 'Outlet current'
+                  'y': '16'
+                  width: '72'
+                  height: '16'
+                  fields:
+                    - type: INTEGER
+                      name: columns
+                      value: '4'
+                    - type: GRAPH_PROTOTYPE
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Outlet {#OUTLET} {#ONAME}: current'
+                    - type: STRING
+                      name: reference
+                      value: QCIZO
+                - type: graphprototype
+                  name: 'Outlet switched on'
+                  'y': '32'
+                  width: '72'
+                  height: '16'
+                  fields:
+                    - type: INTEGER
+                      name: columns
+                      value: '4'
+                    - type: GRAPH_PROTOTYPE
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Outlet {#OUTLET} {#ONAME}: switched on'
+                    - type: STRING
+                      name: reference
+                      value: HPMXM
+                - type: graphprototype
+                  name: 'Outlet active energy'
+                  'y': '48'
+                  width: '72'
+                  height: '16'
+                  fields:
+                    - type: INTEGER
+                      name: columns
+                      value: '4'
+                    - type: GRAPH_PROTOTYPE
+                      name: graphid.0
+                      value:
+                        host: 'Raritan PX3-5138JR by HTTP'
+                        name: 'Outlet {#OUTLET} {#ONAME}: energy'
+                    - type: STRING
+                      name: reference
+                      value: ROHNH
+      valuemaps:
+        - uuid: f0dc2d01e7a54a88a3784aad867abf25
+          name: 'Raritan outlet state'
+          mappings:
+            - value: '0'
+              newvalue: 'off'
+            - value: '1'
+              newvalue: 'on'
+  triggers:
+    - uuid: 13d8cf3f52244538bc013f8912a1eb55
+      expression: 'min(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.current,1m)>last(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.rating)*{$PDU.CURRENT.CRIT.PCT}/100'
+      name: 'Raritan PDU: Inlet current is close to the rating (over {$PDU.CURRENT.CRIT.PCT}%)'
+      priority: HIGH
+    - uuid: 46250d2220224ae7a99cb31132de02bf
+      expression: 'min(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.current,5m)>last(/Raritan PX3-5138JR by HTTP/raritan.prom.inlet.rating)*{$PDU.CURRENT.WARN.PCT}/100'
+      name: 'Raritan PDU: Inlet current is high (over {$PDU.CURRENT.WARN.PCT}% of the rating)'
+      priority: WARNING
+      description: 'Rating = the value the PDU reports (15 A).'
+  graphs:
+    - uuid: d4c82cf0cd914196bdc4d281a903d1ca
+      name: 'Inlet: active energy'
+      graph_items:
+        - color: AC41A5
+          item:
+            host: 'Raritan PX3-5138JR by HTTP'
+            key: raritan.prom.inlet.energy
+    - uuid: 46ae8c505b734a7ea96cbc2a25f293e5
+      name: 'Inlet: current'
+      ymin_type_1: FIXED
+      graph_items:
+        - color: F63100
+          item:
+            host: 'Raritan PX3-5138JR by HTTP'
+            key: raritan.prom.inlet.current
+    - uuid: 4787f5246c7e4f539d800cb52da80797
+      name: 'Inlet: frequency'
+      graph_items:
+        - color: 00611C
+          item:
+            host: 'Raritan PX3-5138JR by HTTP'
+            key: raritan.prom.inlet.frequency
+    - uuid: f6da5f966dba4f189b090e03ebb71645
+      name: 'Inlet: power'
+      ymin_type_1: FIXED
+      graph_items:
+        - drawtype: GRADIENT_LINE
+          color: 1A7C11
+          item:
+            host: 'Raritan PX3-5138JR by HTTP'
+            key: raritan.prom.inlet.power
+        - sortorder: '1'
+          color: 2774A4
+          item:
+            host: 'Raritan PX3-5138JR by HTTP'
+            key: raritan.prom.inlet.apparent_power
+    - uuid: b913f6fac0dc4e1a9f5e27fd2968be51
+      name: 'Inlet: power factor'
+      yaxismax: '1'
+      ymin_type_1: FIXED
+      ymax_type_1: FIXED
+      graph_items:
+        - color: F7941D
+          item:
+            host: 'Raritan PX3-5138JR by HTTP'
+            key: raritan.prom.inlet.power_factor
+    - uuid: 19a95ce2d5614a4689025dd987d18a61
+      name: 'Inlet: voltage'
+      graph_items:
+        - color: 199C0D
+          item:
+            host: 'Raritan PX3-5138JR by HTTP'
+            key: raritan.prom.inlet.voltage
