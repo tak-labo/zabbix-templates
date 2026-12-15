@@ -10,8 +10,9 @@ purpose, tested devices, macros, items and triggers.
 
 | Template | Category | Description |
 |---|---|---|
-| [Raritan PDU by SNMP](templates/power/raritan_pdu_snmp/README.md) | power | Raritan PX3 PDU (PDU2-MIB): inlet power, current, voltage, energy, outlet discovery |
-| [UPS RFC1628 by SNMP](templates/power/ups_rfc1628_snmp/README.md) | power | UPS with a standard UPS-MIB (RFC 1628) SNMP card: battery, input/output, load |
+| [Raritan PX3-5138JR by HTTP](templates/power/raritan_px3_5138jr_http/README.md) | power | Raritan PX3-5138JR PDU over HTTPS (built-in Prometheus endpoint): inlet and outlet power, current, voltage, energy; Japan defaults |
+| [UPS RFC1628 by SNMP](templates/power/ups_rfc1628_snmp/README.md) | power | UPS with a standard UPS-MIB (RFC 1628) SNMP card: battery, input/output, load; Japan defaults |
+| [APC Smart-UPS by SNMP JP 100V](templates/power/apc_smartups_snmp_jp100v/README.md) | power | APC Smart-UPS 1200 (Japan 100 V) over SNMP, PowerNet-MIB: battery, input/output, load, self-test; Japan defaults |
 
 ## Contributing / CI
 

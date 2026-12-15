@@ -7,7 +7,7 @@ zabbix_export:
     - uuid: b9feb799f3694aeda4a1f4a5580237da
       template: 'UPS RFC1628 by SNMP'
       name: 'UPS RFC1628 by SNMP'
-      description: 'UPS with an RFC 1628 UPS-MIB SNMP card (Omron/LANBit).'
+      description: 'UPS with an RFC 1628 UPS-MIB SNMP card (Omron/LANBit). Defaults are for Japanese 100 V mains; change the {$POWER.*} and {$UPS.*} macros for anything else.'
       groups:
         - name: Templates/Power
       items:
@@ -128,6 +128,12 @@ zabbix_export:
           tags:
             - tag: component
               value: input
+          triggers:
+            - uuid: d36ad6b8db5e4ad2a96a909a3b7d5427
+              expression: '(avg(/UPS RFC1628 by SNMP/ups.input.frequency,3m)<{$POWER.FREQ.1}-{$POWER.FREQ.TOL} or avg(/UPS RFC1628 by SNMP/ups.input.frequency,3m)>{$POWER.FREQ.1}+{$POWER.FREQ.TOL}) and (avg(/UPS RFC1628 by SNMP/ups.input.frequency,3m)<{$POWER.FREQ.2}-{$POWER.FREQ.TOL} or avg(/UPS RFC1628 by SNMP/ups.input.frequency,3m)>{$POWER.FREQ.2}+{$POWER.FREQ.TOL})'
+              name: 'UPS: Input frequency is out of range ({$POWER.FREQ.1} or {$POWER.FREQ.2} Hz, tolerance {$POWER.FREQ.TOL})'
+              priority: WARNING
+              description: 'Valid when within the tolerance of either mains frequency (50 Hz east, 60 Hz west of Japan).'
         - uuid: 4f78cb1755e84bec82074a7eeda87d96
           name: 'Input voltage'
           type: SNMP_AGENT
@@ -139,6 +145,21 @@ zabbix_export:
           tags:
             - tag: component
               value: input
+          triggers:
+            - uuid: 387249ec9e794271b973227e383a9762
+              expression: 'min(/UPS RFC1628 by SNMP/ups.input.voltage,3m)>{$POWER.VOLT.HIGH.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/UPS RFC1628 by SNMP/ups.input.voltage,3m)<={$POWER.VOLT.HIGH.WARN}-{$POWER.VOLT.HYST}'
+              name: 'UPS: Input voltage is high (over {$POWER.VOLT.HIGH.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back below the limit minus {$POWER.VOLT.HYST}.'
+            - uuid: a0bb07d55abc4a3395ae67a415de8f70
+              expression: 'max(/UPS RFC1628 by SNMP/ups.input.voltage,3m)<{$POWER.VOLT.LOW.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'min(/UPS RFC1628 by SNMP/ups.input.voltage,3m)>={$POWER.VOLT.LOW.WARN}+{$POWER.VOLT.HYST}'
+              name: 'UPS: Input voltage is low (under {$POWER.VOLT.LOW.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back above the limit plus {$POWER.VOLT.HYST}.'
         - uuid: 6e35961cff624fada67b00ae1a2dc3c8
           name: Manufacturer
           type: SNMP_AGENT
@@ -174,6 +195,12 @@ zabbix_export:
           tags:
             - tag: component
               value: output
+          triggers:
+            - uuid: 676f8d8e8e534604b45a1f6c10f940b1
+              expression: '(avg(/UPS RFC1628 by SNMP/ups.output.frequency,3m)<{$POWER.FREQ.1}-{$POWER.FREQ.TOL} or avg(/UPS RFC1628 by SNMP/ups.output.frequency,3m)>{$POWER.FREQ.1}+{$POWER.FREQ.TOL}) and (avg(/UPS RFC1628 by SNMP/ups.output.frequency,3m)<{$POWER.FREQ.2}-{$POWER.FREQ.TOL} or avg(/UPS RFC1628 by SNMP/ups.output.frequency,3m)>{$POWER.FREQ.2}+{$POWER.FREQ.TOL})'
+              name: 'UPS: Output frequency is out of range ({$POWER.FREQ.1} or {$POWER.FREQ.2} Hz, tolerance {$POWER.FREQ.TOL})'
+              priority: WARNING
+              description: 'Valid when within the tolerance of either mains frequency (50 Hz east, 60 Hz west of Japan).'
         - uuid: a41cae5111a04f8cb769997fffee8e8e
           name: 'Output load'
           type: SNMP_AGENT
@@ -217,90 +244,46 @@ zabbix_export:
           tags:
             - tag: component
               value: output
-      dashboards:
-        - uuid: 3aa43c4028b04f9fa53ac114778f764c
-          name: 'UPS overview'
-          pages:
-            - widgets:
-                - type: item
-                  name: 'Battery charge'
-                  x: '0'
-                  y: '0'
-                  width: '8'
-                  height: '2'
-                  fields:
-                    - type: ITEM
-                      name: itemid
-                      value:
-                        host: 'UPS RFC1628 by SNMP'
-                        key: ups.battery.charge
-                - type: item
-                  name: 'Estimated runtime'
-                  x: '8'
-                  y: '0'
-                  width: '8'
-                  height: '2'
-                  fields:
-                    - type: ITEM
-                      name: itemid
-                      value:
-                        host: 'UPS RFC1628 by SNMP'
-                        key: ups.battery.runtime
-                - type: item
-                  name: 'Output load'
-                  x: '16'
-                  y: '0'
-                  width: '8'
-                  height: '2'
-                  fields:
-                    - type: ITEM
-                      name: itemid
-                      value:
-                        host: 'UPS RFC1628 by SNMP'
-                        key: ups.output.load
-                - type: item
-                  name: 'Input voltage'
-                  x: '0'
-                  y: '2'
-                  width: '8'
-                  height: '2'
-                  fields:
-                    - type: ITEM
-                      name: itemid
-                      value:
-                        host: 'UPS RFC1628 by SNMP'
-                        key: ups.input.voltage
-                - type: item
-                  name: 'Output voltage'
-                  x: '8'
-                  y: '2'
-                  width: '8'
-                  height: '2'
-                  fields:
-                    - type: ITEM
-                      name: itemid
-                      value:
-                        host: 'UPS RFC1628 by SNMP'
-                        key: ups.output.voltage
-                - type: item
-                  name: 'Output source'
-                  x: '16'
-                  y: '2'
-                  width: '8'
-                  height: '2'
-                  fields:
-                    - type: ITEM
-                      name: itemid
-                      value:
-                        host: 'UPS RFC1628 by SNMP'
-                        key: ups.output.source
-      tags:
-        - tag: homelab-sha
-          value: f82755aa07bfff65
+          triggers:
+            - uuid: 09961f0532594792bfbd92a059ba7824
+              expression: 'min(/UPS RFC1628 by SNMP/ups.output.voltage,3m)>{$POWER.VOLT.HIGH.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/UPS RFC1628 by SNMP/ups.output.voltage,3m)<={$POWER.VOLT.HIGH.WARN}-{$POWER.VOLT.HYST}'
+              name: 'UPS: Output voltage is high (over {$POWER.VOLT.HIGH.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back below the limit minus {$POWER.VOLT.HYST}.'
+            - uuid: 471cbf24c27f494c8a1a81893ab90c59
+              expression: 'max(/UPS RFC1628 by SNMP/ups.output.voltage,3m)<{$POWER.VOLT.LOW.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'min(/UPS RFC1628 by SNMP/ups.output.voltage,3m)>={$POWER.VOLT.LOW.WARN}+{$POWER.VOLT.HYST}'
+              name: 'UPS: Output voltage is low (under {$POWER.VOLT.LOW.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back above the limit plus {$POWER.VOLT.HYST}.'
       macros:
+        - macro: '{$POWER.FREQ.1}'
+          value: '50'
+          description: 'First valid mains frequency (Hz): 50 Hz, eastern Japan'
+        - macro: '{$POWER.FREQ.2}'
+          value: '60'
+          description: 'Second valid mains frequency (Hz): 60 Hz, western Japan'
+        - macro: '{$POWER.FREQ.TOL}'
+          value: '1'
+          description: 'Tolerance (Hz) around either valid frequency'
         - macro: '{$POWER.NODATA}'
           value: 5m
           description: 'No SNMP answer for this long: the device is considered unreachable'
+        - macro: '{$POWER.VOLT.HIGH.WARN}'
+          value: '110'
+          description: 'Voltage (V) above which a problem is raised (Japan 100 V: +10 %)'
+        - macro: '{$POWER.VOLT.HYST}'
+          value: '3'
+          description: 'Hysteresis (V): a voltage problem recovers only this far inside the limit'
+        - macro: '{$POWER.VOLT.LOW.WARN}'
+          value: '90'
+          description: 'Voltage (V) below which a problem is raised (Japan 100 V: -10 %)'
+        - macro: '{$POWER.VOLT.NOMINAL}'
+          value: '100'
+          description: 'Nominal mains voltage (V); informational, the limits below are what triggers use'
         - macro: '{$UPS.CHARGE.MIN.WARN}'
           value: '50'
           description: 'Battery charge (%) below which a warning is raised'
@@ -310,6 +293,375 @@ zabbix_export:
         - macro: '{$UPS.RUNTIME.MIN.WARN}'
           value: '5'
           description: 'Estimated runtime (minutes) below which a warning is raised'
+      dashboards:
+        - uuid: d1cf58a4d8644be49c7fe50027f8ebc6
+          name: UPS
+          pages:
+            - name: 'Battery and load'
+              widgets:
+                - type: item
+                  name: 'Battery status'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.battery.status
+                    - type: STRING
+                      name: reference
+                      value: AOEPZ
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: gauge
+                  name: 'Battery charge'
+                  'y': '3'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.battery.charge
+                    - type: STRING
+                      name: max
+                      value: '100'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: reference
+                      value: JFUNY
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '3'
+                    - type: INTEGER
+                      name: show.2
+                      value: '4'
+                    - type: INTEGER
+                      name: show.3
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: FCCB1D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '50'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '80'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: th_show_labels
+                      value: '1'
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '30'
+                - type: graph
+                  name: 'Battery charge and runtime'
+                  'y': '8'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        name: 'UPS: battery charge and runtime'
+                    - type: STRING
+                      name: reference
+                      value: BCOPM
+                - type: graph
+                  name: 'Input and output voltage'
+                  'y': '15'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        name: 'UPS: input and output voltage'
+                    - type: STRING
+                      name: reference
+                      value: QVSER
+                - type: graph
+                  name: 'Battery voltage'
+                  'y': '22'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        name: 'UPS: battery voltage'
+                    - type: STRING
+                      name: reference
+                      value: YKLPO
+                - type: problems
+                  name: 'Current problems'
+                  'y': '27'
+                  width: '72'
+                  height: '6'
+                  fields:
+                    - type: STRING
+                      name: reference
+                      value: MHWWE
+                    - type: INTEGER
+                      name: show_opdata
+                      value: '1'
+                - type: item
+                  name: 'Output source'
+                  x: '18'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.output.source
+                    - type: STRING
+                      name: reference
+                      value: VHSFP
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: gauge
+                  name: 'Output load'
+                  x: '24'
+                  'y': '3'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.output.load
+                    - type: STRING
+                      name: max
+                      value: '100'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: reference
+                      value: ZJUET
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '3'
+                    - type: INTEGER
+                      name: show.2
+                      value: '4'
+                    - type: INTEGER
+                      name: show.3
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: FCCB1D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '80'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '90'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: th_show_labels
+                      value: '1'
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '30'
+                - type: item
+                  name: 'Seconds on battery'
+                  x: '36'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.battery.seconds_on_battery
+                    - type: STRING
+                      name: reference
+                      value: SLEBO
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: graph
+                  name: 'Output load'
+                  x: '36'
+                  'y': '8'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        name: 'UPS: output load'
+                    - type: STRING
+                      name: reference
+                      value: KDROK
+                - type: graph
+                  name: 'Input and output frequency'
+                  x: '36'
+                  'y': '15'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        name: 'UPS: input and output frequency'
+                    - type: STRING
+                      name: reference
+                      value: WJRQJ
+                - type: graph
+                  name: 'Seconds on battery'
+                  x: '36'
+                  'y': '22'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        name: 'UPS: seconds on battery'
+                    - type: STRING
+                      name: reference
+                      value: WYRFR
+                - type: gauge
+                  name: 'Input voltage (100 V)'
+                  x: '48'
+                  'y': '3'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.input.voltage
+                    - type: STRING
+                      name: max
+                      value: '130'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: reference
+                      value: HVCPM
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '3'
+                    - type: INTEGER
+                      name: show.2
+                      value: '4'
+                    - type: INTEGER
+                      name: show.3
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '90'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '110'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: th_show_labels
+                      value: '1'
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '30'
+                - type: item
+                  name: 'Estimated runtime'
+                  x: '54'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'UPS RFC1628 by SNMP'
+                        key: ups.battery.runtime
+                    - type: STRING
+                      name: reference
+                      value: QQHUA
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
       valuemaps:
         - uuid: 4e44941b7c1f45bcb761336f5c4b334c
           name: 'UPS battery status'
@@ -339,4 +691,67 @@ zabbix_export:
               newvalue: booster
             - value: '7'
               newvalue: reducer
-
+  graphs:
+    - uuid: 505717214d464043afb637e744211ded
+      name: 'UPS: battery charge and runtime'
+      ymin_type_1: FIXED
+      graph_items:
+        - drawtype: GRADIENT_LINE
+          color: 199C0D
+          item:
+            host: 'UPS RFC1628 by SNMP'
+            key: ups.battery.charge
+        - sortorder: '1'
+          color: 2774A4
+          yaxisside: RIGHT
+          item:
+            host: 'UPS RFC1628 by SNMP'
+            key: ups.battery.runtime
+    - uuid: cb7effe3f3e9421a907d691c06a7b7f3
+      name: 'UPS: battery voltage'
+      graph_items:
+        - color: F7941D
+          item:
+            host: 'UPS RFC1628 by SNMP'
+            key: ups.battery.voltage
+    - uuid: 7198970072b243ac99fcaadb8879f8c4
+      name: 'UPS: input and output frequency'
+      graph_items:
+        - color: 2774A4
+          item:
+            host: 'UPS RFC1628 by SNMP'
+            key: ups.input.frequency
+        - sortorder: '1'
+          color: 199C0D
+          item:
+            host: 'UPS RFC1628 by SNMP'
+            key: ups.output.frequency
+    - uuid: 6335eac64aaf4009b06cf655edf61037
+      name: 'UPS: input and output voltage'
+      graph_items:
+        - color: 2774A4
+          item:
+            host: 'UPS RFC1628 by SNMP'
+            key: ups.input.voltage
+        - sortorder: '1'
+          color: 199C0D
+          item:
+            host: 'UPS RFC1628 by SNMP'
+            key: ups.output.voltage
+    - uuid: 06b473dd849d4ed4961eb1412576f81c
+      name: 'UPS: output load'
+      ymin_type_1: FIXED
+      ymax_type_1: FIXED
+      graph_items:
+        - color: F63100
+          item:
+            host: 'UPS RFC1628 by SNMP'
+            key: ups.output.load
+    - uuid: 80a6b016a6204f6783aab336ca2cabea
+      name: 'UPS: seconds on battery'
+      ymin_type_1: FIXED
+      graph_items:
+        - color: E65660
+          item:
+            host: 'UPS RFC1628 by SNMP'
+            key: ups.battery.seconds_on_battery

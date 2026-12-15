@@ -1,0 +1,1100 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 3dcd5bbe90534f9e8eb5c2d53756af63
+      name: Templates/Power
+  templates:
+    - uuid: ec077cbb7a25485cae2d4160faa964f6
+      template: 'APC Smart-UPS by SNMP JP 100V'
+      name: 'APC Smart-UPS by SNMP JP 100V'
+      description: 'APC Smart-UPS 1200 (Japan, 100 V) over SNMP (PowerNet-MIB, high-precision values). Defaults are for Japanese 100 V mains; change the {$POWER.*} and {$UPS.*} macros for anything else.'
+      groups:
+        - name: Templates/Power
+      items:
+        - uuid: 55fef375419f4b84ace65176ad678789
+          name: 'Battery charge'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.2.3.1.0]'
+          key: apc.battery.charge
+          history: 14d
+          value_type: FLOAT
+          units: '%'
+          description: 'upsHighPrecBatteryCapacity (0.1 %).'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: battery
+          triggers:
+            - uuid: f73d6d8cab1042cca07f3d54725309ef
+              expression: 'max(/APC Smart-UPS by SNMP JP 100V/apc.battery.charge,5m)<{$UPS.CHARGE.MIN.WARN}'
+              name: 'APC UPS: Battery charge is low (under {$UPS.CHARGE.MIN.WARN}%)'
+              priority: AVERAGE
+        - uuid: 1e659c62162749bfa2e8424d17fb308a
+          name: 'Battery last replaced'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.2.1.3.0]'
+          key: apc.battery.last_replace_date
+          delay: 1d
+          value_type: CHAR
+          description: 'upsBasicBatteryLastReplaceDate (mm/dd/yyyy).'
+          tags:
+            - tag: component
+              value: battery
+        - uuid: 8cfe8f390347449dbcc7a1861675eddd
+          name: 'Battery recommended replace date'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.2.2.21.0]'
+          key: apc.battery.next_replace_date
+          delay: 1d
+          value_type: CHAR
+          description: 'upsAdvBatteryRecommendedReplaceDate (mm/dd/yyyy).'
+          tags:
+            - tag: component
+              value: battery
+        - uuid: 1ad5fc22d31b4c2382de4eb9ad2ab954
+          name: 'Battery replace indicator'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.2.2.4.0]'
+          key: apc.battery.replace
+          history: 14d
+          valuemap:
+            name: 'APC battery replace indicator'
+          tags:
+            - tag: component
+              value: battery
+          triggers:
+            - uuid: 5f014cc3561e49778e7034692e926774
+              expression: 'last(/APC Smart-UPS by SNMP JP 100V/apc.battery.replace)=2'
+              name: 'APC UPS: Battery needs replacement'
+              priority: WARNING
+              description: 'upsAdvBatteryReplaceIndicator: the UPS reports that the battery has to be replaced.'
+        - uuid: fbfe6a74815d4ef58881f25b21196bcb
+          name: 'Estimated runtime'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.2.2.3.0]'
+          key: apc.battery.runtime
+          history: 14d
+          value_type: FLOAT
+          units: s
+          description: 'upsAdvBatteryRunTimeRemaining (timeticks), in seconds.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: battery
+          triggers:
+            - uuid: c5d159502b024cb7900d5f5feb9b7a38
+              expression: 'max(/APC Smart-UPS by SNMP JP 100V/apc.battery.runtime,5m)<{$UPS.RUNTIME.MIN.WARN}*60'
+              name: 'APC UPS: Estimated runtime is short (under {$UPS.RUNTIME.MIN.WARN}m)'
+              priority: AVERAGE
+        - uuid: e4dc54ff808f46e3b183cee187738573
+          name: 'Seconds on battery'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.2.1.2.0]'
+          key: apc.battery.seconds_on_battery
+          history: 14d
+          value_type: FLOAT
+          units: s
+          description: 'upsBasicBatteryTimeOnBattery (timeticks), in seconds.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: battery
+        - uuid: 265ac1353f45480fbf9c8807c8330788
+          name: 'Battery status'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.2.1.1.0]'
+          key: apc.battery.status
+          history: 14d
+          valuemap:
+            name: 'APC battery status'
+          tags:
+            - tag: component
+              value: battery
+          triggers:
+            - uuid: 1a3f40f32ad54d028a499964affb4058
+              expression: 'last(/APC Smart-UPS by SNMP JP 100V/apc.battery.status)=4'
+              name: 'APC UPS: Battery is in a fault condition'
+              priority: DISASTER
+            - uuid: cb0117b8e7b848b188257627bce7b7b7
+              expression: 'last(/APC Smart-UPS by SNMP JP 100V/apc.battery.status)=3'
+              name: 'APC UPS: Battery is low'
+              priority: HIGH
+        - uuid: 3733a57b049f4fc8bad1abefc7dbb71d
+          name: 'Battery temperature'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.2.3.2.0]'
+          key: apc.battery.temperature
+          history: 14d
+          value_type: FLOAT
+          units: C
+          description: 'upsHighPrecBatteryTemperature (0.1 degrees C).'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: battery
+          triggers:
+            - uuid: 3f440e80fc2f439b860b6e603fc4dedd
+              expression: 'min(/APC Smart-UPS by SNMP JP 100V/apc.battery.temperature,5m)>{$UPS.TEMP.MAX.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/APC Smart-UPS by SNMP JP 100V/apc.battery.temperature,5m)<={$UPS.TEMP.MAX.WARN}-2'
+              name: 'APC UPS: Battery temperature is high (over {$UPS.TEMP.MAX.WARN}C)'
+              priority: WARNING
+              description: 'Recovers 2 degrees below the limit.'
+        - uuid: 65b152a076fb4e5890430be1f01a18d6
+          name: 'Battery voltage'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.2.3.4.0]'
+          key: apc.battery.voltage
+          history: 14d
+          value_type: FLOAT
+          units: V
+          description: 'upsHighPrecBatteryActualVoltage (0.1 V).'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: battery
+        - uuid: 58e7533ef7b545a5b3c77133f2966194
+          name: Firmware
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.1.2.1.0]'
+          key: apc.firmware
+          delay: 1h
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 46a2135281984e5aacbf4e800d8ba21a
+          name: 'Input frequency'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.3.3.4.0]'
+          key: apc.input.frequency
+          history: 14d
+          value_type: FLOAT
+          units: Hz
+          description: 'upsHighPrecInputFrequency (0.1 Hz).'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: input
+          triggers:
+            - uuid: 511549794d1a485388a9b9544a481711
+              expression: '(avg(/APC Smart-UPS by SNMP JP 100V/apc.input.frequency,3m)<{$POWER.FREQ.1}-{$POWER.FREQ.TOL} or avg(/APC Smart-UPS by SNMP JP 100V/apc.input.frequency,3m)>{$POWER.FREQ.1}+{$POWER.FREQ.TOL}) and (avg(/APC Smart-UPS by SNMP JP 100V/apc.input.frequency,3m)<{$POWER.FREQ.2}-{$POWER.FREQ.TOL} or avg(/APC Smart-UPS by SNMP JP 100V/apc.input.frequency,3m)>{$POWER.FREQ.2}+{$POWER.FREQ.TOL})'
+              name: 'APC UPS: Input frequency is out of range ({$POWER.FREQ.1} or {$POWER.FREQ.2} Hz, tolerance {$POWER.FREQ.TOL})'
+              priority: WARNING
+              description: 'Valid when within the tolerance of either mains frequency (50 Hz east, 60 Hz west of Japan).'
+        - uuid: d4ce1c3ff77045a99ad661df2cc567b7
+          name: 'Last transfer to battery cause'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.3.2.5.0]'
+          key: apc.input.line_fail_cause
+          history: 14d
+          description: 'upsAdvInputLineFailCause (a self test shows as selfTest).'
+          valuemap:
+            name: 'APC line fail cause'
+          tags:
+            - tag: component
+              value: input
+        - uuid: 0e138d778fee4517909b01f9f8f95446
+          name: 'Input voltage'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.3.3.1.0]'
+          key: apc.input.voltage
+          history: 14d
+          value_type: FLOAT
+          units: V
+          description: 'upsHighPrecInputLineVoltage (0.1 V).'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: input
+          triggers:
+            - uuid: ab73c2306aea4c6c9f225c3453ccde82
+              expression: 'min(/APC Smart-UPS by SNMP JP 100V/apc.input.voltage,3m)>{$POWER.VOLT.HIGH.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/APC Smart-UPS by SNMP JP 100V/apc.input.voltage,3m)<={$POWER.VOLT.HIGH.WARN}-{$POWER.VOLT.HYST}'
+              name: 'APC UPS: Input voltage is high (over {$POWER.VOLT.HIGH.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back below the limit minus {$POWER.VOLT.HYST}.'
+            - uuid: 01eb20a86b1745739a9ab772e7f20117
+              expression: 'max(/APC Smart-UPS by SNMP JP 100V/apc.input.voltage,3m)<{$POWER.VOLT.LOW.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'min(/APC Smart-UPS by SNMP JP 100V/apc.input.voltage,3m)>={$POWER.VOLT.LOW.WARN}+{$POWER.VOLT.HYST}'
+              name: 'APC UPS: Input voltage is low (under {$POWER.VOLT.LOW.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back above the limit plus {$POWER.VOLT.HYST}.'
+        - uuid: 4bcaf3f03338484691006563771a8c97
+          name: 'Date of manufacture'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.1.2.2.0]'
+          key: apc.manufacture_date
+          delay: 1d
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 055f7709fc594c0fbe29517a426a59fd
+          name: Model
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.1.1.1.0]'
+          key: apc.model
+          delay: 1h
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 12a88172e99c4838984347784b6e17bb
+          name: 'Output current'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.4.3.4.0]'
+          key: apc.output.current
+          history: 14d
+          value_type: FLOAT
+          units: A
+          description: 'upsHighPrecOutputCurrent (0.1 A).'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: output
+        - uuid: 076333549e024f8b8b53be394a69080a
+          name: 'Output frequency'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.4.3.2.0]'
+          key: apc.output.frequency
+          history: 14d
+          value_type: FLOAT
+          units: Hz
+          description: 'upsHighPrecOutputFrequency (0.1 Hz).'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: output
+          triggers:
+            - uuid: 560185a1f5804dcd9a9693e2230ec456
+              expression: '(avg(/APC Smart-UPS by SNMP JP 100V/apc.output.frequency,3m)<{$POWER.FREQ.1}-{$POWER.FREQ.TOL} or avg(/APC Smart-UPS by SNMP JP 100V/apc.output.frequency,3m)>{$POWER.FREQ.1}+{$POWER.FREQ.TOL}) and (avg(/APC Smart-UPS by SNMP JP 100V/apc.output.frequency,3m)<{$POWER.FREQ.2}-{$POWER.FREQ.TOL} or avg(/APC Smart-UPS by SNMP JP 100V/apc.output.frequency,3m)>{$POWER.FREQ.2}+{$POWER.FREQ.TOL})'
+              name: 'APC UPS: Output frequency is out of range ({$POWER.FREQ.1} or {$POWER.FREQ.2} Hz, tolerance {$POWER.FREQ.TOL})'
+              priority: WARNING
+              description: 'Valid when within the tolerance of either mains frequency (50 Hz east, 60 Hz west of Japan).'
+        - uuid: ed34460a8f204c1cb874e371581552a0
+          name: 'Output load'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.4.3.3.0]'
+          key: apc.output.load
+          history: 14d
+          value_type: FLOAT
+          units: '%'
+          description: 'upsHighPrecOutputLoad (0.1 %).'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: output
+          triggers:
+            - uuid: 154880c0998240a9b40879e3a82b36a6
+              expression: 'min(/APC Smart-UPS by SNMP JP 100V/apc.output.load,5m)>{$UPS.LOAD.MAX.WARN}'
+              name: 'APC UPS: Output load is high (over {$UPS.LOAD.MAX.WARN}% for 5m)'
+              priority: AVERAGE
+        - uuid: fd1b365bcb344cb7ae688837c39c2e4d
+          name: 'Output status'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.4.1.1.0]'
+          key: apc.output.status
+          history: 14d
+          valuemap:
+            name: 'APC output status'
+          tags:
+            - tag: component
+              value: output
+          triggers:
+            - uuid: 5460ed1156aa421ab8f95a990b03e659
+              expression: 'last(/APC Smart-UPS by SNMP JP 100V/apc.output.status)<>2 and last(/APC Smart-UPS by SNMP JP 100V/apc.output.status)<>3 and last(/APC Smart-UPS by SNMP JP 100V/apc.output.status)<>4 and last(/APC Smart-UPS by SNMP JP 100V/apc.output.status)<>12 and last(/APC Smart-UPS by SNMP JP 100V/apc.output.status)<>13 and last(/APC Smart-UPS by SNMP JP 100V/apc.output.status)<>15'
+              name: 'APC UPS: Output is in an abnormal state (bypass, off, fault)'
+              priority: AVERAGE
+              description: 'Online, on battery, boost, trim, eco mode and battery test are normal states.'
+            - uuid: 1527e5d7cc6047e4834858c19e50d2af
+              expression: 'last(/APC Smart-UPS by SNMP JP 100V/apc.output.status)=3 or last(/APC Smart-UPS by SNMP JP 100V/apc.output.status)=15'
+              name: 'APC UPS: Running on battery'
+              priority: HIGH
+              description: 'Mains has failed (or a battery test runs): the load is carried by the battery.'
+        - uuid: b134c4591a3c48c398ccd6817cc59c66
+          name: 'Output voltage'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.4.3.1.0]'
+          key: apc.output.voltage
+          history: 14d
+          value_type: FLOAT
+          units: V
+          description: 'upsHighPrecOutputVoltage (0.1 V).'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: output
+          triggers:
+            - uuid: 4a635f0e764f43cda2e82ff09256bdfe
+              expression: 'min(/APC Smart-UPS by SNMP JP 100V/apc.output.voltage,3m)>{$POWER.VOLT.HIGH.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/APC Smart-UPS by SNMP JP 100V/apc.output.voltage,3m)<={$POWER.VOLT.HIGH.WARN}-{$POWER.VOLT.HYST}'
+              name: 'APC UPS: Output voltage is high (over {$POWER.VOLT.HIGH.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back below the limit minus {$POWER.VOLT.HYST}.'
+            - uuid: b8f542f29f184c73a826f9affc628c1c
+              expression: 'max(/APC Smart-UPS by SNMP JP 100V/apc.output.voltage,3m)<{$POWER.VOLT.LOW.WARN}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'min(/APC Smart-UPS by SNMP JP 100V/apc.output.voltage,3m)>={$POWER.VOLT.LOW.WARN}+{$POWER.VOLT.HYST}'
+              name: 'APC UPS: Output voltage is low (under {$POWER.VOLT.LOW.WARN}V)'
+              priority: WARNING
+              description: 'Recovers when the voltage is back above the limit plus {$POWER.VOLT.HYST}.'
+        - uuid: 0b1ff63f5ab64a16b431b02b0b362c25
+          name: 'Self-test last run'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.7.2.4.0]'
+          key: apc.selftest.date
+          delay: 1h
+          value_type: CHAR
+          description: 'upsAdvTestLastDiagnosticsDate (mm/dd/yyyy).'
+          tags:
+            - tag: component
+              value: health
+        - uuid: e7ec7c1aa4e74ad3873b5b8128458610
+          name: 'Self-test result'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.7.2.3.0]'
+          key: apc.selftest.result
+          history: 14d
+          valuemap:
+            name: 'APC self-test result'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: a588f542ffdb4d69a03ee1a682d66422
+              expression: 'last(/APC Smart-UPS by SNMP JP 100V/apc.selftest.result)=2'
+              name: 'APC UPS: Self-test failed'
+              priority: AVERAGE
+              description: 'upsAdvTestDiagnosticsResults reports failed.'
+        - uuid: d744b9e7913e4463a1f5467a245f430a
+          name: 'Serial number'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.1.2.3.0]'
+          key: apc.serial
+          delay: 1h
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 027cfab42c3343a89fa66f81c9817b77
+          name: SKU
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.318.1.1.1.1.2.5.0]'
+          key: apc.sku
+          delay: 1h
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 382f9df013764fbba8901a4577c3b798
+          name: 'Uptime (SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.3.0]'
+          key: 'system.uptime[sysUpTime.0]'
+          history: 14d
+          value_type: FLOAT
+          units: uptime
+          description: 'Answers only while the SNMP agent of the device responds; the trigger watches for silence.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: 6dbed502dfd94c2aba2ec524ff096d85
+              expression: 'nodata(/APC Smart-UPS by SNMP JP 100V/system.uptime[sysUpTime.0],{$POWER.NODATA})=1'
+              name: 'APC UPS: No SNMP data for {$POWER.NODATA}'
+              priority: HIGH
+              description: 'The device does not answer SNMP (down, unreachable, wrong community).'
+      macros:
+        - macro: '{$POWER.FREQ.1}'
+          value: '50'
+          description: 'First valid mains frequency (Hz): 50 Hz, eastern Japan'
+        - macro: '{$POWER.FREQ.2}'
+          value: '60'
+          description: 'Second valid mains frequency (Hz): 60 Hz, western Japan'
+        - macro: '{$POWER.FREQ.TOL}'
+          value: '1'
+          description: 'Tolerance (Hz) around either valid frequency'
+        - macro: '{$POWER.NODATA}'
+          value: 5m
+          description: 'No SNMP answer for this long: the device is considered unreachable'
+        - macro: '{$POWER.VOLT.HIGH.WARN}'
+          value: '110'
+          description: 'Voltage (V) above which a problem is raised (Japan 100 V: +10 %)'
+        - macro: '{$POWER.VOLT.HYST}'
+          value: '3'
+          description: 'Hysteresis (V): a voltage problem recovers only this far inside the limit'
+        - macro: '{$POWER.VOLT.LOW.WARN}'
+          value: '90'
+          description: 'Voltage (V) below which a problem is raised (Japan 100 V: -10 %)'
+        - macro: '{$POWER.VOLT.NOMINAL}'
+          value: '100'
+          description: 'Nominal mains voltage (V); informational, the limits below are what triggers use'
+        - macro: '{$UPS.CHARGE.MIN.WARN}'
+          value: '50'
+          description: 'Battery charge (%) below which a warning is raised'
+        - macro: '{$UPS.LOAD.MAX.WARN}'
+          value: '80'
+          description: 'Output load (%) above which a warning is raised'
+        - macro: '{$UPS.RUNTIME.MIN.WARN}'
+          value: '5'
+          description: 'Estimated runtime (minutes) below which a warning is raised'
+        - macro: '{$UPS.TEMP.MAX.WARN}'
+          value: '40'
+          description: 'Battery temperature (degrees C) above which a warning is raised'
+      dashboards:
+        - uuid: 9d032056fc374de9a1bfb9bd9cf53f8a
+          name: 'APC Smart-UPS'
+          pages:
+            - name: 'Battery and load'
+              widgets:
+                - type: item
+                  name: 'Battery status'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.battery.status
+                    - type: STRING
+                      name: reference
+                      value: HRJBR
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: gauge
+                  name: 'Battery charge'
+                  'y': '3'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.battery.charge
+                    - type: STRING
+                      name: max
+                      value: '100'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: reference
+                      value: DSKZI
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '3'
+                    - type: INTEGER
+                      name: show.2
+                      value: '4'
+                    - type: INTEGER
+                      name: show.3
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: FCCB1D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '50'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '80'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: th_show_labels
+                      value: '1'
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '30'
+                - type: item
+                  name: 'Estimated runtime'
+                  'y': '8'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.battery.runtime
+                    - type: STRING
+                      name: reference
+                      value: PJSHT
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: graph
+                  name: 'Battery charge and runtime'
+                  'y': '11'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        name: 'APC UPS: battery charge and runtime'
+                    - type: STRING
+                      name: reference
+                      value: ULNKC
+                - type: graph
+                  name: 'Input and output voltage'
+                  'y': '18'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        name: 'APC UPS: input and output voltage'
+                    - type: STRING
+                      name: reference
+                      value: NGEJU
+                - type: graph
+                  name: 'Battery voltage'
+                  'y': '25'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        name: 'APC UPS: battery voltage'
+                    - type: STRING
+                      name: reference
+                      value: VTIYZ
+                - type: problems
+                  name: 'Current problems'
+                  'y': '30'
+                  width: '72'
+                  height: '6'
+                  fields:
+                    - type: STRING
+                      name: reference
+                      value: HTSFX
+                    - type: INTEGER
+                      name: show_opdata
+                      value: '1'
+                - type: item
+                  name: 'Output status'
+                  x: '18'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.output.status
+                    - type: STRING
+                      name: reference
+                      value: RGMHD
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: item
+                  name: 'Battery temperature'
+                  x: '18'
+                  'y': '8'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.battery.temperature
+                    - type: STRING
+                      name: reference
+                      value: JLWJN
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: gauge
+                  name: 'Output load'
+                  x: '24'
+                  'y': '3'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.output.load
+                    - type: STRING
+                      name: max
+                      value: '100'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: reference
+                      value: DZGKT
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '3'
+                    - type: INTEGER
+                      name: show.2
+                      value: '4'
+                    - type: INTEGER
+                      name: show.3
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: FCCB1D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '80'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '90'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: th_show_labels
+                      value: '1'
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '30'
+                - type: item
+                  name: 'Battery replace indicator'
+                  x: '36'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.battery.replace
+                    - type: STRING
+                      name: reference
+                      value: TOIDH
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: item
+                  name: 'Last transfer cause'
+                  x: '36'
+                  'y': '8'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.input.line_fail_cause
+                    - type: STRING
+                      name: reference
+                      value: BIENB
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: graph
+                  name: 'Output load and current'
+                  x: '36'
+                  'y': '11'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        name: 'APC UPS: output load and current'
+                    - type: STRING
+                      name: reference
+                      value: QHXNK
+                - type: graph
+                  name: 'Input and output frequency'
+                  x: '36'
+                  'y': '18'
+                  width: '36'
+                  height: '7'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        name: 'APC UPS: input and output frequency'
+                    - type: STRING
+                      name: reference
+                      value: UDCOZ
+                - type: graph
+                  name: 'Battery temperature'
+                  x: '36'
+                  'y': '25'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        name: 'APC UPS: battery temperature'
+                    - type: STRING
+                      name: reference
+                      value: BCWYJ
+                - type: gauge
+                  name: 'Input voltage (100 V)'
+                  x: '48'
+                  'y': '3'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.input.voltage
+                    - type: STRING
+                      name: max
+                      value: '130'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: reference
+                      value: NEFEM
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '3'
+                    - type: INTEGER
+                      name: show.2
+                      value: '4'
+                    - type: INTEGER
+                      name: show.3
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '90'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '110'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: th_show_labels
+                      value: '1'
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '30'
+                - type: item
+                  name: 'Self-test result'
+                  x: '54'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.selftest.result
+                    - type: STRING
+                      name: reference
+                      value: MFRWT
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: item
+                  name: 'Battery last replaced'
+                  x: '54'
+                  'y': '8'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'APC Smart-UPS by SNMP JP 100V'
+                        key: apc.battery.last_replace_date
+                    - type: STRING
+                      name: reference
+                      value: DQTPN
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+      valuemaps:
+        - uuid: 8d49791b10484236b37077cd4b3e128c
+          name: 'APC battery replace indicator'
+          mappings:
+            - value: '1'
+              newvalue: ok
+            - value: '2'
+              newvalue: 'needs replacement'
+        - uuid: d6f985927f18463dad5d3f01b39fa8d3
+          name: 'APC battery status'
+          mappings:
+            - value: '1'
+              newvalue: unknown
+            - value: '2'
+              newvalue: normal
+            - value: '3'
+              newvalue: low
+            - value: '4'
+              newvalue: fault
+        - uuid: 41266af107f4415c8dd4df95aa109045
+          name: 'APC line fail cause'
+          mappings:
+            - value: '1'
+              newvalue: 'no transfer'
+            - value: '2'
+              newvalue: 'high line voltage'
+            - value: '3'
+              newvalue: brownout
+            - value: '4'
+              newvalue: blackout
+            - value: '5'
+              newvalue: 'small momentary sag'
+            - value: '6'
+              newvalue: 'deep momentary sag'
+            - value: '7'
+              newvalue: 'small momentary spike'
+            - value: '8'
+              newvalue: 'large momentary spike'
+            - value: '9'
+              newvalue: 'self test'
+            - value: '10'
+              newvalue: 'rate of voltage change'
+        - uuid: 4746b544de414921aab661a1a5394f0e
+          name: 'APC output status'
+          mappings:
+            - value: '1'
+              newvalue: unknown
+            - value: '2'
+              newvalue: 'on line'
+            - value: '3'
+              newvalue: 'on battery'
+            - value: '4'
+              newvalue: 'on smart boost'
+            - value: '5'
+              newvalue: 'timed sleeping'
+            - value: '6'
+              newvalue: 'software bypass'
+            - value: '7'
+              newvalue: 'off'
+            - value: '8'
+              newvalue: rebooting
+            - value: '9'
+              newvalue: 'switched bypass'
+            - value: '10'
+              newvalue: 'hardware failure bypass'
+            - value: '11'
+              newvalue: 'sleeping until power return'
+            - value: '12'
+              newvalue: 'on smart trim'
+            - value: '13'
+              newvalue: 'eco mode'
+            - value: '14'
+              newvalue: 'hot standby'
+            - value: '15'
+              newvalue: 'on battery test'
+            - value: '16'
+              newvalue: 'emergency static bypass'
+            - value: '17'
+              newvalue: 'static bypass standby'
+            - value: '18'
+              newvalue: 'power saving mode'
+            - value: '19'
+              newvalue: 'spot mode'
+            - value: '20'
+              newvalue: e-conversion
+            - value: '21'
+              newvalue: 'charger spot mode'
+            - value: '22'
+              newvalue: 'inverter spot mode'
+            - value: '23'
+              newvalue: 'active load'
+            - value: '24'
+              newvalue: 'battery discharge spot mode'
+            - value: '25'
+              newvalue: 'inverter standby'
+            - value: '26'
+              newvalue: 'charger only'
+        - uuid: d395c69bc870471584714429c8e4ae4d
+          name: 'APC self-test result'
+          mappings:
+            - value: '1'
+              newvalue: ok
+            - value: '2'
+              newvalue: failed
+            - value: '3'
+              newvalue: 'invalid test'
+            - value: '4'
+              newvalue: 'test in progress'
+  graphs:
+    - uuid: 344ee2e075e24fc2966329bb8c695445
+      name: 'APC UPS: battery charge and runtime'
+      ymin_type_1: FIXED
+      graph_items:
+        - drawtype: GRADIENT_LINE
+          color: 199C0D
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.battery.charge
+        - sortorder: '1'
+          color: 2774A4
+          yaxisside: RIGHT
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.battery.runtime
+    - uuid: c5de756164a54d19a7fdc3351be670c6
+      name: 'APC UPS: battery temperature'
+      graph_items:
+        - color: E65660
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.battery.temperature
+    - uuid: 9244effcd27c49ff807a5c153cd8cfd7
+      name: 'APC UPS: battery voltage'
+      graph_items:
+        - color: F7941D
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.battery.voltage
+    - uuid: 6565f314ba224974b69de26ecd033d1e
+      name: 'APC UPS: input and output frequency'
+      graph_items:
+        - color: 2774A4
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.input.frequency
+        - sortorder: '1'
+          color: 199C0D
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.output.frequency
+    - uuid: 52611f3bcb2d44bda0a939cb6a09e7c0
+      name: 'APC UPS: input and output voltage'
+      graph_items:
+        - color: 2774A4
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.input.voltage
+        - sortorder: '1'
+          color: 199C0D
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.output.voltage
+    - uuid: 068c02a57a0d4df7b657b1d9c660254a
+      name: 'APC UPS: output load and current'
+      ymin_type_1: FIXED
+      graph_items:
+        - color: F63100
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.output.load
+        - sortorder: '1'
+          color: 2774A4
+          yaxisside: RIGHT
+          item:
+            host: 'APC Smart-UPS by SNMP JP 100V'
+            key: apc.output.current
