@@ -194,6 +194,47 @@ zabbix_export:
               tags:
                 - tag: component
                   value: power
+      dashboards:
+        - uuid: 397045bb70134486a9efa36cced0f21f
+          name: 'Raritan PDU overview'
+          pages:
+            - widgets:
+                - type: item
+                  name: 'Inlet current'
+                  x: '0'
+                  y: '0'
+                  width: '8'
+                  height: '2'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'Raritan PDU by SNMP'
+                        key: raritan.inlet.current
+                - type: item
+                  name: 'Inlet apparent power'
+                  x: '8'
+                  y: '0'
+                  width: '8'
+                  height: '2'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'Raritan PDU by SNMP'
+                        key: raritan.inlet.apparent_power
+                - type: item
+                  name: 'Inlet active energy'
+                  x: '16'
+                  y: '0'
+                  width: '8'
+                  height: '2'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'Raritan PDU by SNMP'
+                        key: raritan.inlet.energy
       tags:
         - tag: homelab-sha
           value: 4562e8cc372a1876

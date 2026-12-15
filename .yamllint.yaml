@@ -1,0 +1,15 @@
+# Zabbix 8.0 export style: 2-space lists indented under the parent key, single-quoted strings, long expressions.
+extends: default
+rules:
+  line-length: disable        # trigger expressions and descriptions are long
+  empty-lines:
+    max-end: 1                # Zabbix exports end with a blank line
+  indentation:
+    spaces: 2
+    indent-sequences: true
+  document-start: disable     # exports start directly with zabbix_export:
+  truthy:
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1
+  quoted-strings: disable     # the exporter quotes only when needed
