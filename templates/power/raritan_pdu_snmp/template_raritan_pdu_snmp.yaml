@@ -1,0 +1,215 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 3dcd5bbe90534f9e8eb5c2d53756af63
+      name: Templates/Power
+  templates:
+    - uuid: d881e51473fd4a18bbe24ff7bb8b27df
+      template: 'Raritan PDU by SNMP'
+      name: 'Raritan PDU by SNMP'
+      description: 'Raritan PX3 PDU over SNMP (PDU2-MIB).'
+      groups:
+        - name: Templates/Power
+      items:
+        - uuid: fe4b40ca1049453ca2329ca15ffc82c1
+          name: 'Inlet: apparent power'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.2.3.1.4.1.1.6]'
+          key: raritan.inlet.apparent_power
+          history: 14d
+          value_type: FLOAT
+          units: VA
+          tags:
+            - tag: component
+              value: power
+        - uuid: d8602e3d5db643ceb819ad06f7b2ac20
+          name: 'Inlet: current'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.2.3.1.4.1.1.1]'
+          key: raritan.inlet.current
+          history: 14d
+          value_type: FLOAT
+          units: A
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.001'
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: adc36ae021ed444397e62939d8f817e5
+              expression: 'min(/Raritan PDU by SNMP/raritan.inlet.current,5m)>{$PDU.CURRENT.MAX.WARN}'
+              name: 'Raritan PDU: Inlet current is high (over {$PDU.CURRENT.MAX.WARN}A)'
+              priority: WARNING
+        - uuid: 93b3e00fee2c4e4cb9cc9fd5afca1787
+          name: 'Inlet: active energy'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.2.3.1.4.1.1.8]'
+          key: raritan.inlet.energy
+          history: 14d
+          value_type: FLOAT
+          units: Wh
+          description: 'Lifetime counter of the PDU (Wh).'
+          tags:
+            - tag: component
+              value: power
+        - uuid: 910def5ec35a4b1b9709a7f8803c98d0
+          name: 'Inlet: frequency'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.2.3.1.4.1.1.23]'
+          key: raritan.inlet.frequency
+          history: 14d
+          value_type: FLOAT
+          units: Hz
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: power
+        - uuid: 3c8bb6b6b386428d829bcf5bae5ae76f
+          name: 'Inlet: active power'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.2.3.1.4.1.1.5]'
+          key: raritan.inlet.power
+          history: 14d
+          value_type: FLOAT
+          units: W
+          tags:
+            - tag: component
+              value: power
+        - uuid: a740e85ad080492a8dc0d9ae9d391a75
+          name: 'Inlet: power factor'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.2.3.1.4.1.1.7]'
+          key: raritan.inlet.power_factor
+          history: 14d
+          value_type: FLOAT
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: power
+        - uuid: faa692eacead41a3a7688c53a458c960
+          name: 'Inlet: voltage'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.2.3.1.4.1.1.4]'
+          key: raritan.inlet.voltage
+          history: 14d
+          value_type: FLOAT
+          units: V
+          tags:
+            - tag: component
+              value: power
+        - uuid: 201ed59d16724fa38abb6898fc37b1f9
+          name: Model
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.13742.6.3.2.1.1.3.1]'
+          key: raritan.model
+          delay: 1h
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: c2657e2551b743319091bde28a59a1e5
+          name: 'Uptime (SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.3.0]'
+          key: 'system.uptime[sysUpTime.0]'
+          history: 14d
+          value_type: FLOAT
+          units: uptime
+          description: 'Answers only while the SNMP agent of the device responds; the trigger watches for silence.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: 08ee7ad876c840aeb9cc4dfc482c50b6
+              expression: 'nodata(/Raritan PDU by SNMP/system.uptime[sysUpTime.0],{$POWER.NODATA})=1'
+              name: 'Raritan PDU: No SNMP data for {$POWER.NODATA}'
+              priority: HIGH
+              description: 'The device does not answer SNMP (down, unreachable, wrong community).'
+      discovery_rules:
+        - uuid: 4f5aea5bcfc745478edcabfa2d2c696d
+          name: 'Outlet discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#OLABEL},1.3.6.1.4.1.13742.6.3.5.3.1.2,{#ONAME},1.3.6.1.4.1.13742.6.3.5.3.1.3]'
+          key: raritan.outlet.discovery
+          delay: 1h
+          item_prototypes:
+            - uuid: 6f02bccce72f432c84917a023a67366e
+              name: 'Outlet {#OLABEL} {#ONAME}: current'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.4.3.1.4.{#SNMPINDEX}.1]'
+              key: 'raritan.outlet.current[{#SNMPINDEX}]'
+              history: 14d
+              value_type: FLOAT
+              units: A
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.001'
+              tags:
+                - tag: component
+                  value: power
+            - uuid: 69552a49121540fcac300158b1af10e8
+              name: 'Outlet {#OLABEL} {#ONAME}: active energy'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.4.3.1.4.{#SNMPINDEX}.8]'
+              key: 'raritan.outlet.energy[{#SNMPINDEX}]'
+              delay: 5m
+              history: 14d
+              value_type: FLOAT
+              units: Wh
+              tags:
+                - tag: component
+                  value: power
+            - uuid: b06c724fd9724ac8945710d666f87638
+              name: 'Outlet {#OLABEL} {#ONAME}: active power'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.13742.6.5.4.3.1.4.{#SNMPINDEX}.5]'
+              key: 'raritan.outlet.power[{#SNMPINDEX}]'
+              history: 14d
+              value_type: FLOAT
+              units: W
+              tags:
+                - tag: component
+                  value: power
+            - uuid: db974b19203a4d7c8bb79501913e4c8c
+              name: 'Outlet {#OLABEL} {#ONAME}: switched on'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.13742.6.4.1.2.1.2.{#SNMPINDEX}]'
+              key: 'raritan.outlet.state[{#SNMPINDEX}]'
+              history: 14d
+              valuemap:
+                name: 'Raritan outlet state'
+              tags:
+                - tag: component
+                  value: power
+      tags:
+        - tag: homelab-sha
+          value: 4562e8cc372a1876
+      macros:
+        - macro: '{$PDU.CURRENT.MAX.WARN}'
+          value: '12'
+          description: 'Inlet current (A) above which a warning is raised'
+        - macro: '{$POWER.NODATA}'
+          value: 5m
+          description: 'No SNMP answer for this long: the device is considered unreachable'
+      valuemaps:
+        - uuid: fdc16b3d1ab546d1b59ae9820816881d
+          name: 'Raritan outlet state'
+          mappings:
+            - value: '0'
+              newvalue: 'off'
+            - value: '1'
+              newvalue: 'on'
+

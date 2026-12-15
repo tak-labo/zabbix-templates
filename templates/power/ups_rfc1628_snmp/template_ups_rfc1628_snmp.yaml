@@ -1,0 +1,265 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 3dcd5bbe90534f9e8eb5c2d53756af63
+      name: Templates/Power
+  templates:
+    - uuid: b9feb799f3694aeda4a1f4a5580237da
+      template: 'UPS RFC1628 by SNMP'
+      name: 'UPS RFC1628 by SNMP'
+      description: 'UPS with an RFC 1628 UPS-MIB SNMP card (Omron/LANBit).'
+      groups:
+        - name: Templates/Power
+      items:
+        - uuid: e2e97ec9bedc498985cd915f06e93367
+          name: 'Uptime (SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.3.0]'
+          key: 'system.uptime[sysUpTime.0]'
+          history: 14d
+          value_type: FLOAT
+          units: uptime
+          description: 'Answers only while the SNMP agent of the device responds; the trigger watches for silence.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: 326aff93973a4f18811b3aef95092b5d
+              expression: 'nodata(/UPS RFC1628 by SNMP/system.uptime[sysUpTime.0],{$POWER.NODATA})=1'
+              name: 'UPS: No SNMP data for {$POWER.NODATA}'
+              priority: HIGH
+              description: 'The device does not answer SNMP (down, unreachable, wrong community).'
+        - uuid: 0fc1fce6c2424d58b2d35c279e7f6f04
+          name: 'Battery charge'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.2.4.0]'
+          key: ups.battery.charge
+          history: 14d
+          units: '%'
+          tags:
+            - tag: component
+              value: battery
+          triggers:
+            - uuid: 51956607431642fc8ac5ce3aa3dbeac3
+              expression: 'max(/UPS RFC1628 by SNMP/ups.battery.charge,5m)<{$UPS.CHARGE.MIN.WARN}'
+              name: 'UPS: Battery charge is low (under {$UPS.CHARGE.MIN.WARN}%)'
+              priority: AVERAGE
+        - uuid: 485de33be8c74e4cb3147561d93daa8e
+          name: 'Estimated runtime'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.2.3.0]'
+          key: ups.battery.runtime
+          history: 14d
+          units: s
+          description: 'upsEstimatedMinutesRemaining, converted to seconds.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '60'
+          tags:
+            - tag: component
+              value: battery
+          triggers:
+            - uuid: a695539cf3204bf498d016d21e0b8c24
+              expression: 'max(/UPS RFC1628 by SNMP/ups.battery.runtime,5m)<{$UPS.RUNTIME.MIN.WARN}*60'
+              name: 'UPS: Estimated runtime is short (under {$UPS.RUNTIME.MIN.WARN}m)'
+              priority: AVERAGE
+        - uuid: d0912eb2973b425c93970da21e9ac4f2
+          name: 'Seconds on battery'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.2.2.0]'
+          key: ups.battery.seconds_on_battery
+          history: 14d
+          units: s
+          tags:
+            - tag: component
+              value: battery
+        - uuid: 8d76dc600ff24a889467846ef03a5d10
+          name: 'Battery status'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.2.1.0]'
+          key: ups.battery.status
+          history: 14d
+          valuemap:
+            name: 'UPS battery status'
+          tags:
+            - tag: component
+              value: battery
+          triggers:
+            - uuid: ccc5262429c6460aa009f1847867fa65
+              expression: 'last(/UPS RFC1628 by SNMP/ups.battery.status)=4'
+              name: 'UPS: Battery is depleted'
+              priority: DISASTER
+            - uuid: 4323b827db2b4203988f18c95559f40c
+              expression: 'last(/UPS RFC1628 by SNMP/ups.battery.status)=3'
+              name: 'UPS: Battery is low'
+              priority: HIGH
+        - uuid: 42746b23cdb34d2f9a98d02b61752de7
+          name: 'Battery voltage'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.2.5.0]'
+          key: ups.battery.voltage
+          history: 14d
+          value_type: FLOAT
+          units: V
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: battery
+        - uuid: 7815369fcdcd42b786b29142b37f052e
+          name: 'Input frequency'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.3.3.1.2.1]'
+          key: ups.input.frequency
+          history: 14d
+          value_type: FLOAT
+          units: Hz
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: input
+        - uuid: 4f78cb1755e84bec82074a7eeda87d96
+          name: 'Input voltage'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.3.3.1.3.1]'
+          key: ups.input.voltage
+          history: 14d
+          value_type: FLOAT
+          units: V
+          tags:
+            - tag: component
+              value: input
+        - uuid: 6e35961cff624fada67b00ae1a2dc3c8
+          name: Manufacturer
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.1.1.0]'
+          key: ups.manufacturer
+          delay: 1h
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: b6f5271a68344105ab33d8d56bdb6184
+          name: Model
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.1.2.0]'
+          key: ups.model
+          delay: 1h
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: af119faf603e452a9059b9714a2121e1
+          name: 'Output frequency'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.4.2.0]'
+          key: ups.output.frequency
+          history: 14d
+          value_type: FLOAT
+          units: Hz
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+          tags:
+            - tag: component
+              value: output
+        - uuid: a41cae5111a04f8cb769997fffee8e8e
+          name: 'Output load'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.4.4.1.5.1]'
+          key: ups.output.load
+          history: 14d
+          units: '%'
+          tags:
+            - tag: component
+              value: output
+          triggers:
+            - uuid: ace61ac419d3410e893fe56484ba94c1
+              expression: 'min(/UPS RFC1628 by SNMP/ups.output.load,5m)>{$UPS.LOAD.MAX.WARN}'
+              name: 'UPS: Output load is high (over {$UPS.LOAD.MAX.WARN}% for 5m)'
+              priority: AVERAGE
+        - uuid: 792af6095eec42b383dba303a6d50503
+          name: 'Output source'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.4.1.0]'
+          key: ups.output.source
+          history: 14d
+          valuemap:
+            name: 'UPS output source'
+          tags:
+            - tag: component
+              value: output
+          triggers:
+            - uuid: 571c6e68ed544ae7968eefe55ecd38ec
+              expression: 'last(/UPS RFC1628 by SNMP/ups.output.source)=5'
+              name: 'UPS: Running on battery'
+              priority: HIGH
+              description: 'Mains has failed: the load is carried by the battery.'
+        - uuid: 105aca18647b426ea62b8f57232e6544
+          name: 'Output voltage'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.33.1.4.4.1.2.1]'
+          key: ups.output.voltage
+          history: 14d
+          value_type: FLOAT
+          units: V
+          tags:
+            - tag: component
+              value: output
+      tags:
+        - tag: homelab-sha
+          value: f82755aa07bfff65
+      macros:
+        - macro: '{$POWER.NODATA}'
+          value: 5m
+          description: 'No SNMP answer for this long: the device is considered unreachable'
+        - macro: '{$UPS.CHARGE.MIN.WARN}'
+          value: '50'
+          description: 'Battery charge (%) below which a warning is raised'
+        - macro: '{$UPS.LOAD.MAX.WARN}'
+          value: '80'
+          description: 'Output load (%) above which a warning is raised'
+        - macro: '{$UPS.RUNTIME.MIN.WARN}'
+          value: '5'
+          description: 'Estimated runtime (minutes) below which a warning is raised'
+      valuemaps:
+        - uuid: 4e44941b7c1f45bcb761336f5c4b334c
+          name: 'UPS battery status'
+          mappings:
+            - value: '1'
+              newvalue: unknown
+            - value: '2'
+              newvalue: normal
+            - value: '3'
+              newvalue: low
+            - value: '4'
+              newvalue: depleted
+        - uuid: 64053723c7d94f6388363221788a12bf
+          name: 'UPS output source'
+          mappings:
+            - value: '1'
+              newvalue: other
+            - value: '2'
+              newvalue: none
+            - value: '3'
+              newvalue: normal
+            - value: '4'
+              newvalue: bypass
+            - value: '5'
+              newvalue: battery
+            - value: '6'
+              newvalue: booster
+            - value: '7'
+              newvalue: reducer
+
