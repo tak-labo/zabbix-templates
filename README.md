@@ -13,6 +13,8 @@ purpose, tested devices, macros, items and triggers.
 | [Raritan PX3-5138JR by HTTP](templates/power/raritan_px3_5138jr_http/README.md) | power | Raritan PX3-5138JR PDU over HTTPS (built-in Prometheus endpoint): inlet and outlet power, current, voltage, energy; Japan defaults |
 | [UPS RFC1628 by SNMP](templates/power/ups_rfc1628_snmp/README.md) | power | UPS with a standard UPS-MIB (RFC 1628) SNMP card: battery, input/output, load; Japan defaults |
 | [APC Smart-UPS by SNMP JP 100V](templates/power/apc_smartups_snmp_jp100v/README.md) | power | APC Smart-UPS 1200 (Japan 100 V) over SNMP, PowerNet-MIB: battery, input/output, load, self-test; Japan defaults |
+| [Linux APT updates by Zabbix agent](templates/os/linux_apt_updates_zabbix_agent/README.md) | os | Pending / security / held APT updates, reboot required and package list age on Debian, Ubuntu and Proxmox (passive agent) |
+| [Linux APT updates by Zabbix agent active](templates/os/linux_apt_updates_zabbix_agent_active/README.md) | os | The same with active checks |
 
 ## Contributing / CI
 

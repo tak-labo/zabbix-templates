@@ -1,0 +1,7 @@
+[Unit]
+Description=APT update state for Zabbix (read only)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/apt-status
+Nice=10
